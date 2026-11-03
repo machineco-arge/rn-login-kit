@@ -46,7 +46,7 @@ npm install \
   react-native-gesture-handler@3.1.0 \
   react-native-safe-area-context@5.8.0 react-native-svg@15.15.5 \
   react-native-gradients@2.1.1 react-native-heroicons@4.0.0 \
-  react-native-image-crop-picker@0.51.1 \
+  react-native-image-picker@8.3.0 \
   react-native-localize@3.7.0 \
   @dr.pogodin/react-native-fs@2.39.2 \
   @react-native-async-storage/async-storage@3.1.1 \

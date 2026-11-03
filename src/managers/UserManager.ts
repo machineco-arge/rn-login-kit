@@ -7,6 +7,7 @@ type UserUpdateListener = (user: IUserInfo | null) => void;
 class UserManager {
   private static instance: UserManager;
   private currentUser: IUserInfo | null = null;
+  private sessionVersion = 0;
   private listeners: Set<UserUpdateListener> = new Set();
   private userInitializationCallback: UserInitializationCallback | null = null;
 
@@ -56,8 +57,19 @@ class UserManager {
    * Initialize the user manager by loading user info from storage
    */
   async initialize(): Promise<void> {
+    const version = this.sessionVersion;
     try {
-      const storedUserInfo = await AsyncStorage.getItem('userInfo');
+      const [storedUserInfo, activeToken] = await Promise.all([
+        AsyncStorage.getItem('userInfo'),
+        AsyncStorage.getItem('userToken'),
+      ]);
+      // A remembered profile is not an active session. Logout also invalidates
+      // restores that were already reading storage before the account was cleared.
+      if (version !== this.sessionVersion) return;
+      if (!activeToken || !storedUserInfo) {
+        this.currentUser = null;
+        return;
+      }
       if (storedUserInfo) {
         this.currentUser = JSON.parse(storedUserInfo);
 
@@ -74,7 +86,7 @@ class UserManager {
       }
     } catch (error) {
       console.error('Error initializing UserManager:', error);
-      this.currentUser = null;
+      if (version === this.sessionVersion) this.currentUser = null;
     }
   }
 
@@ -289,11 +301,15 @@ class UserManager {
    * This clears the active session from memory and removes session token
    */
   async clearCurrentUser(): Promise<void> {
+    this.sessionVersion += 1;
     this.currentUser = null;
     
     // Clear session token from storage to end the session
     try {
-      await AsyncStorage.removeItem('userToken');
+      await Promise.all([
+        AsyncStorage.removeItem('userToken'),
+        AsyncStorage.removeItem('userInfo'),
+      ]);
     } catch (error) {
       console.error('Error clearing user token during logout:', error);
     }

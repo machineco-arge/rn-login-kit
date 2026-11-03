@@ -1094,7 +1094,7 @@ export const createStyleProfileSettings = (theme: LoginKitTheme) => {
       width: width * 0.9,
       justifyContent: 'center',
       alignSelf: 'center',
-      marginTop: 24,
+      marginTop: 0,
     },
     profileSettingsMenuItem: {
       flexDirection: 'row',

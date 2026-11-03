@@ -1,5 +1,6 @@
 import {useState, useCallback} from 'react';
-import ImageCropPicker from 'react-native-image-crop-picker';
+import {Platform} from 'react-native';
+import {launchImageLibrary, type ImageLibraryOptions} from 'react-native-image-picker';
 import {IUserInfo, LoginKitConfig} from '../types';
 import {SocialAuthService} from '../services/SocialAuthService';
 import {UserLogoutService} from '../services/UserLogoutService';
@@ -91,14 +92,10 @@ export const useAccountSettings = ({
   };
 
   const handleSelectFromGallery = async (): Promise<void> => {
-    if (config.navigation.onPermissionAccessGalery) {
-      const hasPermission = await config.navigation.onPermissionAccessGalery();
-      if (hasPermission) {
-        console.log('[PERMISSION] hasPermission --> TRUE')
-        handleSelectFromGalleryAccess();
-      }
-    }
-  }
+    // The system picker grants access to the selected file; full-library access
+    // is not required, including when the host's gallery permission is denied.
+    await handleSelectFromGalleryAccess();
+  };
   /**
    * Handle selecting photo from device gallery
    */
@@ -106,29 +103,32 @@ export const useAccountSettings = ({
     try {
       setIsLoading(true);
 
-      // Open image picker
-      const image = await ImageCropPicker.openPicker({
-        width: 300,
-        height: 300,
-        cropperCircleOverlay: true,
-        compressImageQuality: 0.8,
+      // Android supports conversionQuality, but 8.3.0 omits it from its TS types.
+      const options: ImageLibraryOptions & {conversionQuality: number} = {
         mediaType: 'photo',
+        selectionLimit: 1,
+        quality: 0.8,
+        conversionQuality: 0.8,
+        assetRepresentationMode: 'compatible',
         includeBase64: false,
-        freeStyleCropEnabled: false,
-        cropping: false, // will crop in the next step
-        multiple: false,
-        maxFiles: 1,
-      });
-
-      // Set pending photo and show cropper
-      setPendingPhotoUri(image.path);
-      setShowProfilePhotoCropper(true);
-    } catch (error: any) {
-      if (error.code === 'E_PICKER_CANCELLED') {
-        console.log('User cancelled photo selection');
-        return;
+        includeExtra: false,
+      };
+      const result = await launchImageLibrary(options);
+      if (result.didCancel) return;
+      if (result.errorCode) {
+        throw new Error(result.errorMessage || `Gallery picker failed: ${result.errorCode}`);
       }
+      const photoUri = result.assets?.[0]?.uri;
+      if (!photoUri) throw new Error('Selected gallery photo has no file URI');
 
+      // PHPicker can resolve before its dismissal animation finishes. Let it
+      // close before presenting our existing profile cropper modal on iOS.
+      if (Platform.OS === 'ios') {
+        await new Promise<void>(resolve => setTimeout(resolve, 400));
+      }
+      setPendingPhotoUri(photoUri);
+      setShowProfilePhotoCropper(true);
+    } catch (error: unknown) {
       console.error('Error selecting photo from gallery:', error);
       setVisibleSelectPhotoErrorAlert(true);
     } finally {

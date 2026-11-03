@@ -131,7 +131,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettigsProps> = (
         </ScrollView>
         {isUserLoggedIn && (
           <TouchableOpacity
-            style={[StyleProfileSettings.profileSettingsLogoutButton, { marginBottom: Math.max(insets.bottom, 100) }]}
+            style={[StyleProfileSettings.profileSettingsLogoutButton, { marginBottom: Math.max(insets.bottom, 120) }]}
             onPress={handleLogout}
             activeOpacity={0.7}
           >
@@ -147,7 +147,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettigsProps> = (
         )}
         {!isUserLoggedIn && (
           <TouchableOpacity
-            style={[StyleProfileSettings.profileSettingsLogoutButton, { marginBottom: Math.max(insets.bottom, 100) }]}
+            style={[StyleProfileSettings.profileSettingsLogoutButton, { marginBottom: Math.max(insets.bottom, 120) }]}
             onPress={props.loginPress}
             activeOpacity={0.7}
           >
