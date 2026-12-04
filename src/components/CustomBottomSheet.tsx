@@ -11,6 +11,7 @@ import {
   InteractionManager,
   Easing,
   Dimensions,
+  PanResponder,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createCustomBottomSheetStyles } from '../utils/styles';
@@ -20,6 +21,10 @@ const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 /** After RN Modal unmounts, iOS still needs a tick before showing share sheet / another Modal. */
 const IOS_AFTER_MODAL_MS = 100;
+
+/** Pulling the top of the sheet further than this (or flinging it) closes it. */
+const DRAG_CLOSE_DISTANCE = 120;
+const DRAG_CLOSE_VELOCITY = 1;
 
 /**
  * Bottom-sheet replacement for CustomAlert (album flows).
@@ -160,6 +165,27 @@ export const CustomBottomSheet: React.FC<ICustomBottomSheetProps> = ({
     }
     close();
   };
+  const dismissBackdropRef = useRef(dismissBackdrop);
+  dismissBackdropRef.current = dismissBackdrop;
+
+  // The handle and title follow the finger downward; a short pull springs back.
+  // They hold no touchables, so they claim the touch at start: inside the Modal
+  // a move-only claim is never asked.
+  const dragToClose = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, { dy }) => translateY.setValue(Math.max(0, dy)),
+      onPanResponderRelease: (_, { dy, vy }) => {
+        if (dy > DRAG_CLOSE_DISTANCE || vy > DRAG_CLOSE_VELOCITY) {
+          dismissBackdropRef.current();
+        }
+        // Still open (short pull or confirmLoading): spring back.
+        Animated.spring(translateY, { toValue: 0, bounciness: 0, useNativeDriver: true }).start();
+      },
+      onPanResponderTerminate: () =>
+        Animated.spring(translateY, { toValue: 0, bounciness: 0, useNativeDriver: true }).start(),
+    }),
+  ).current;
 
   return (
     <Modal
@@ -186,10 +212,12 @@ export const CustomBottomSheet: React.FC<ICustomBottomSheetProps> = ({
               transform: [{ translateY }],
             },
           ]}>
-          <View style={styles.handleBar} />
+          <View {...dragToClose.panHandlers}>
+            <View style={styles.handleBar} />
+          </View>
           <View style={styles.body}>
             {(title || message) && (
-              <View style={styles.textStack}>
+              <View style={styles.textStack} {...dragToClose.panHandlers}>
                 {title ? <Text style={styles.title}>{title}</Text> : null}
                 {message ? <Text style={styles.message}>{message}</Text> : null}
               </View>
