@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { userManager } from '../managers/UserManager';
-import { EmailAuthConfig, IUserInfo, LoginKitConfig, UserProfileInfo } from '../types';
+import { EmailAuthConfig, IUserInfo, LoginKitConfig, SignInOptions, UserProfileInfo } from '../types';
 import { extractAuthApiError } from '../utils/authApiErrors';
+import { runBeforeBackendAuth } from '../utils/preAuth';
 
 interface ApiConfig {
   baseUrl: string;
@@ -48,7 +49,13 @@ export class EmailAuthService {
     this.onGetUserInfo = config.navigation.onGetUserInfo;
   }
 
-  async signInWithEmail(_companyName: string, _email: string, _userName: string, password: string): Promise<EmailAuthResult> {
+  async signInWithEmail(
+    _companyName: string,
+    _email: string,
+    _userName: string,
+    password: string,
+    options?: SignInOptions,
+  ): Promise<EmailAuthResult> {
     if (!this.apiConfig?.baseUrl || !this.apiConfig?.endpoints?.userLogin) {
       throw new Error('Email authentication not configured');
     }
@@ -70,6 +77,13 @@ export class EmailAuthService {
         requestData.userName = _userName;
       }
 
+      // Optional gate: stop before the backend login request.
+      const rejected = await runBeforeBackendAuth(options, {
+        loginMethod: 'email',
+        email: _email,
+        password,
+      });
+      if (rejected) return rejected;
 
       const response = await axios.post(
         this.apiConfig.baseUrl + this.apiConfig.endpoints.userLogin,

@@ -61,6 +61,11 @@ export {useThemeContext, ThemeProvider} from './hooks/useThemeContext';
 export {useProfileSettings} from './hooks/useProfileSettings';
 export {usePrivacyCheck} from './hooks/usePrivacyCheck';
 export {usePrivacyCheckSocial} from './hooks/usePrivacyCheckSocial';
+export {useHeadlessSignIn} from './hooks/useHeadlessSignIn';
+export type {HeadlessSignInRequest} from './hooks/useHeadlessSignIn';
+
+// Pre-auth gate
+export {PRE_AUTH_REJECTED, PRE_AUTH_FAILED} from './utils/preAuth';
 
 // Types
 export type {
@@ -82,6 +87,10 @@ export type {
   IMenuItemsProps,
   ProfileSettigsProps,
   TermsPoliciesProps,
+  PreAuthCredential,
+  BeforeBackendAuth,
+  SignInOptions,
+  SignInResult,
 } from './types';
 export type { Theme, ThemeContextType } from './hooks/useThemeContext';
 

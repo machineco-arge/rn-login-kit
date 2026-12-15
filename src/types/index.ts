@@ -98,6 +98,36 @@ export interface UserProfileInfo {
   profilePhotoUrl: string | null;
 }
 
+/**
+ * Credential handed to `beforeBackendAuth` after the provider step and before
+ * the backend login request. Fields match what the login request sends.
+ */
+export type PreAuthCredential =
+  | {loginMethod: 'google'; token: string}
+  | {loginMethod: 'apple'; identityToken: string}
+  | {loginMethod: 'email'; email: string; password: string};
+
+/**
+ * Optional gate between the provider step and the backend login request.
+ * Resolve `true` to continue the login; `false` or a rejection stops it before
+ * any backend login request is sent, so no session is created.
+ */
+export type BeforeBackendAuth = (
+  credential: PreAuthCredential,
+) => Promise<boolean>;
+
+export interface SignInOptions {
+  /** When omitted, sign-in runs exactly as before. */
+  beforeBackendAuth?: BeforeBackendAuth;
+}
+
+export interface SignInResult {
+  success: boolean;
+  user?: IUserInfo;
+  error?: string;
+  errorCode?: string;
+}
+
 // Navigation Configuration
 export interface NavigationConfig {
   onLoginSuccess: () => void;

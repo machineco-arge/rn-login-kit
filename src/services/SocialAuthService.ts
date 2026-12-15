@@ -5,8 +5,15 @@ import {
 } from '@react-native-google-signin/google-signin';
 import appleAuth from '@invertase/react-native-apple-authentication';
 import axios from 'axios';
-import {IUserInfo, SocialAuthConfig, UserProfileInfo} from '../types';
+import {
+  IUserInfo,
+  SignInOptions,
+  SignInResult,
+  SocialAuthConfig,
+  UserProfileInfo,
+} from '../types';
 import {userManager} from '../managers/UserManager';
+import {runBeforeBackendAuth} from '../utils/preAuth';
 
 export class SocialAuthService {
   private config: SocialAuthConfig;
@@ -40,11 +47,7 @@ export class SocialAuthService {
     });
   }
 
-  async signInWithGoogle(): Promise<{
-    success: boolean;
-    user?: IUserInfo;
-    error?: string;
-  }> {
+  async signInWithGoogle(options?: SignInOptions): Promise<SignInResult> {
     if (!this.config.google?.enabled) {
       return {success: false, error: 'Google authentication is not enabled'};
     }
@@ -69,10 +72,19 @@ export class SocialAuthService {
         throw new Error('Sign-in data is missing');
       }
 
+      const idToken = signInResult.data.idToken || '';
+
+      // Optional gate: stop before the backend login request.
+      const rejected = await runBeforeBackendAuth(options, {
+        loginMethod: 'google',
+        token: idToken,
+      });
+      if (rejected) return rejected;
+
       // Save to backend if configured
 
       const response =  await this.authenticateWithBackend('google', {
-        token: signInResult.data.idToken || '',
+        token: idToken,
         accessToken: (await GoogleSignin.getTokens()).accessToken,
         email: signInResult.data.user.email || '',
         name:
@@ -109,11 +121,7 @@ export class SocialAuthService {
     }
   }
 
-  async signInWithApple(): Promise<{
-    success: boolean;
-    user?: IUserInfo;
-    error?: string;
-  }> {
+  async signInWithApple(options?: SignInOptions): Promise<SignInResult> {
     if (!this.config.apple?.enabled || Platform.OS !== 'ios') {
       return {success: false, error: 'Apple authentication is not available'};
     }
@@ -142,6 +150,13 @@ export class SocialAuthService {
       if(!this.apiBaseUrl && !this.endpoints?.appleLogin) {
         return {success: false, error: 'Apple authentication is not enabled'};
       }
+
+      // Optional gate: stop before the backend login request.
+      const rejected = await runBeforeBackendAuth(options, {
+        loginMethod: 'apple',
+        identityToken,
+      });
+      if (rejected) return rejected;
 
       // Save to backend if configured
       const response = await this.authenticateWithBackend('apple', {
