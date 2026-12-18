@@ -64,6 +64,9 @@ export {usePrivacyCheckSocial} from './hooks/usePrivacyCheckSocial';
 export {useHeadlessSignIn} from './hooks/useHeadlessSignIn';
 export type {HeadlessSignInRequest} from './hooks/useHeadlessSignIn';
 
+// Apple sign-in without an email
+export {NO_EMAIL_PROVIDED} from './utils/appleEmail';
+
 // Pre-auth gate
 export {PRE_AUTH_REJECTED, PRE_AUTH_FAILED} from './utils/preAuth';
 

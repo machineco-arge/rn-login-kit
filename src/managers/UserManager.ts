@@ -166,6 +166,7 @@ class UserManager {
     const customName = await userNameManager.getCustomUserName(user.email);
     let finalUserName = customName;
     let profilePhoto: string | null = null;
+    let email = user.email;
     console.log(`[UserManager] Found local custom name: "${finalUserName}"`);
 
     if (user.email && onGetUserInfo) {
@@ -174,10 +175,14 @@ class UserManager {
         const userInfo = await onGetUserInfo();
         console.log('[UserManager] onGetUserInfo returned:', userInfo);
         if (userInfo) {
+          // The server email is the account's stable one; Apple may omit or change it.
+          if (user.providerId === 'apple.com' && userInfo.email) {
+            email = userInfo.email;
+          }
           if (userInfo.userName) {
             finalUserName = userInfo.userName;
-            await userNameManager.saveCustomUserName(user.email, userInfo.userName);
-            await userNameManager.saveOriginalUserName(user.email, userInfo.userName);
+            await userNameManager.saveCustomUserName(email || user.email, userInfo.userName);
+            await userNameManager.saveOriginalUserName(email || user.email, userInfo.userName);
             console.log(`[UserManager] Using server name and saved it locally: "${finalUserName}"`);
           }
           profilePhoto = userInfo.profilePhotoUrl;
@@ -197,6 +202,7 @@ class UserManager {
     this.currentUser = {
       ...user,
       name: finalUserName,
+      email,
       photo: profilePhoto,
     };
     console.log('[UserManager] Final user object constructed:', this.currentUser);
@@ -213,6 +219,19 @@ class UserManager {
    */
   private sanitizeEmail(email: string): string {
     return email.toLowerCase().replace(/[^a-z0-9]/g, '_');
+  }
+
+  /**
+   * Replace the email of the active session, e.g. once the host learns the real
+   * one. In-memory state changes before the first await, so a host can move its
+   * email-scoped data in the same tick.
+   */
+  async updateCurrentUserEmail(email: string): Promise<void> {
+    if (!this.currentUser || this.currentUser.email === email) return;
+
+    this.currentUser = {...this.currentUser, email};
+    this.notifyListeners();
+    await AsyncStorage.setItem('userInfo', JSON.stringify(this.currentUser));
   }
 
   /**

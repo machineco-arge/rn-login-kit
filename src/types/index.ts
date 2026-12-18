@@ -96,6 +96,8 @@ export interface IUserInfo {
 export interface UserProfileInfo {
   userName: string;
   profilePhotoUrl: string | null;
+  /** Account email on the host's server. Used for Apple, which may not send one. */
+  email?: string | null;
 }
 
 /**

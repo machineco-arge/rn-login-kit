@@ -15,6 +15,7 @@ import {ProfilePhotoCropper} from '../components/ProfilePhotoCropper';
 import { LoadingIndicator } from '../components/LoadingIndicator';
 import { useLoginKitTranslation } from '../hooks/useLoginKitTranslation';
 import { userManager } from '../managers/UserManager';
+import { NO_EMAIL_PROVIDED } from '../utils/appleEmail';
 import { CustomBottomSheet, TextInputModal, useProfilePhotoCropper } from '..';
 import { useNavigation } from '@react-navigation/native';
 
@@ -190,7 +191,9 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
               <View style={styles.infoRowLeft}>
                 {iconMail && iconMail}
                 <Text style={styles.infoValue}>
-                  {currentUser.email || t('noEmail')}
+                  {currentUser.email && currentUser.email !== NO_EMAIL_PROVIDED
+                    ? currentUser.email
+                    : t('noEmailProvided', {defaultValue: NO_EMAIL_PROVIDED})}
                 </Text>
               </View>
             </View>

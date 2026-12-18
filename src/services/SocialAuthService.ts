@@ -14,6 +14,7 @@ import {
 } from '../types';
 import {userManager} from '../managers/UserManager';
 import {runBeforeBackendAuth} from '../utils/preAuth';
+import {getEmailFromIdentityToken, NO_EMAIL_PROVIDED} from '../utils/appleEmail';
 
 export class SocialAuthService {
   private config: SocialAuthConfig;
@@ -175,7 +176,8 @@ export class SocialAuthService {
       const user: IUserInfo = {
         idToken: response.data.userToken || '',
         name: fullName?.givenName || 'Apple User',
-        email: email || 'No Email Provided',
+        email:
+          email || getEmailFromIdentityToken(identityToken) || NO_EMAIL_PROVIDED,
         photo: null,
         providerId: 'apple.com',
       };
